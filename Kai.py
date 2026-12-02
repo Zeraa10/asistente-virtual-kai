@@ -54,7 +54,18 @@ def obtener_hora():
 
 # Buscar en Wikipedia
 def buscar_wikipedia(consulta):
-    resultados = wikipedia.summary(consulta, sentences=2, auto_suggest=False)
+    try:
+        resultados = wikipedia.summary(consulta, sentences=2, auto_suggest=False)
+    except wikipedia.exceptions.DisambiguationError as e:
+        opciones = ", ".join(e.options[:3])
+        hablar(f"Hay varios resultados para {consulta}. Por ejemplo: {opciones}. Sé más específico.")
+        return
+    except wikipedia.exceptions.PageError:
+        hablar(f"No encontré una página de Wikipedia sobre {consulta}.")
+        return
+    except Exception:
+        hablar("No pude conectarme con Wikipedia en este momento.")
+        return
     hablar(f"De acuerdo con Wikipedia, {resultados}")
     print(resultados)
 
@@ -73,7 +84,11 @@ def procesar_comando(comando):
     if nombre_asistente in comando:
         comando = comando.replace(nombre_asistente, "").strip()
 
-        if "hora" in comando:
+        if "adiós" in comando or "adios" in comando or "salir" in comando:
+            hablar("Hasta luego.")
+            return False
+
+        elif "hora" in comando:
             obtener_hora()
         
         elif "busca en wikipedia" in comando:
@@ -105,12 +120,15 @@ def procesar_comando(comando):
     else:
         hablar("Debes llamarme por mi nombre antes de dar una orden.")
 
+    return True
+
 # Ejecutar asistente
 if __name__ == "__main__":
     hablar(f"Hola, soy {nombre_asistente}, tu asistente virtual. ¿En qué puedo ayudarte hoy?")
     
-    while True:
+    activo = True
+    while activo:
         comando = escuchar_comando()
         if comando:
-            procesar_comando(comando)
+            activo = procesar_comando(comando)
 
